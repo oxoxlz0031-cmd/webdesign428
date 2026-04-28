@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DINO - 최종 도감 통합본</title>
+<style>
+:root {
+--bg:#f9f7f5;
+--text:#1B3022;
+--accent:#7ED957;
+--accent2:#F79834;
+--fossil-bg:#e0e0e0;
+--fossil-marker:#d35400;
+--fossil-marker-hover:#e67e22;
+--sea-blue: #2cda7a;
+}
+body{margin:0;font-family:Pretendard,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
+.footprint{position:absolute;border-radius:50%;opacity:.4;pointer-events:none;animation:fade 1.5s forwards;z-index:9999;}
+@keyframes fade{0%{opacity:.4;transform:scale(1)}100%{opacity:0;transform:scale(.5)}}
+header{height:100vh;background:#1B3022;color:#fff;display:flex;flex-direction:column;position:relative;z-index:2;}
+.topbar{display:flex;justify-content:space-between;padding:20px 40px;align-items:center;position:relative;z-index:10;}
+.nav{display:flex;gap:30px;}
+.nav>div{cursor:pointer;padding:6px 12px;border-radius:6px;transition:.2s}
+.nav>div:hover{color:var(--accent)}
+.hero{flex:1;display:flex;justify-content:center;align-items:center;flex-direction:column}
+.hero h1{font-size:90px;margin:0}
+.section{padding:100px 60px;position:relative;z-index:1}
+.fade-up{opacity:0;transform:translateY(40px);transition:all .8s ease}
+.fade-up.show{opacity:1;transform:translateY(0)}
+.carousel-section{
+  position:relative;
+  padding:50px 0 25px 0; /* 👈 위/아래 간격 줄임 */
+  z-index:1;
+  overflow:hidden;
+}
+.carousel-container{position:relative;width:calc(100% - 120px);max-width:1200px;margin:0 auto;overflow:hidden}
+.slider-wrapper{display:flex;width:300%;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.category-page{width:calc(100% / 3);flex-shrink:0;box-sizing:border-box;padding:20px 30px}
+
+/* 그리드 및 카드 스타일 */
+.grid{display:grid;grid-template-columns:repeat(4, 1fr);gap:40px;max-width:1000px;margin:0 auto}
+.card{background:#fff;padding:20px;border-radius:20px;text-align:center;border:1px solid #eee;transition:all .3s cubic-bezier(.175,.885,.32,1.275);cursor:pointer;width:200px;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1;box-shadow:0 5px 15px rgba(0,0,0,.05)}
+.card:hover{transform:scale(1.05);z-index:100;border-color:var(--accent);box-shadow:0 20px 40px rgba(0,0,0,.2)}
+.card-img{
+  width:100%;
+  height:160px;
+  border-radius:12px;
+  background:#f5f5f5;
+  margin-bottom:15px;
+  overflow:hidden;
+  border:1px solid #ddd;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.card-img img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+.tag{padding:4px 10px;font-size:.75rem;border-radius:6px;font-weight:bold}
+.tag-land{background:#6b8e23;color:#fff}.tag-sea{background:#3aa6d0;color:#fff}.tag-sky{background:#b58be3;color:#fff}
+.details{opacity:0;visibility:hidden;font-size:.85rem;color:#666;margin-top:10px;line-height:1.4;border-top:1px solid #eee;padding-top:10px;transition:opacity .3s ease}
+.card:hover .details{opacity:1;visibility:visible}
+.nav-btn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(27,48,34,.8);color:#fff;border:none;width:50px;height:50px;border-radius:50%;cursor:pointer;z-index:500;font-size:20px}
+.prev{left:20px}.next{right:20px}
+
+/* 화석 지도 */
+.map-section { background-color: var(--sea-blue); padding: 100px 60px; position: relative; z-index: 1; }
+.map-outer-box { 
+    position: relative; 
+    width: 350px; 
+    height: 600px; 
+    margin: 40px auto; 
+    background: linear-gradient(
+    180deg,
+    #f3e7c9 0%,
+    #e8d7b5 40%,
+    #d9c29c 100%
+); 
+    border: 2px solid #1B3022;
+}
+.korea-map-img{
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  z-index:0;
+  pointer-events:none;
+  opacity:0.9;
+}
+.map-box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; }
+.marker{
+    position:absolute;width:15px;height:15px;background:var(--fossil-marker);border-radius:50%;cursor:pointer;transition:.3s; z-index: 10;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+}
+.marker:hover{transform:scale(1.8); background: var(--fossil-marker-hover); border: 2px solid #fff;}
+.tooltip{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:#1B3022;color:#fff;padding:10px 15px;border-radius:12px;font-size:15px;display:none;white-space:nowrap;z-index:100;box-shadow:0 5px 15px rgba(0,0,0,.3)}
+.tooltip::after{content:'';position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);border-width:8px 8px 0;border-style:solid;border-color:#1B3022 transparent transparent}
+.marker:hover .tooltip{display:block}
+
+/* 비교 섹션 */
+.compare-container{display:flex;align-items:flex-end;justify-content:center;gap:15px;height:450px;margin-top:50px;overflow-x:auto;}
+.compare-item{display:flex;flex-direction:column;align-items:center;width:35px;position:relative;}
+.bar{background:var(--accent);width:100%;border-radius:6px 6px 0 0;transition:0.5s;cursor:pointer;}
+.bar.landmark{background:#1B3022;}
+.bar::after{content: attr(data-info); position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: #1B3022; color: #fff; padding: 5px; border-radius: 4px; font-size: 0.65rem; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 200;}
+.bar:hover::after{opacity: 1;}
+
+/* 마지막 섹션: 주황색 포인트 */
+.extinction-bg { background-color: #fff8f0; border-top: 5px solid var(--accent2); }
+#random-section{
+  background: linear-gradient(180deg, #4e2a2a, #4a2a2a, #3a1f1f);
+  padding-top: 80px;
+  padding-bottom: 80px;
+}
+/* 🌋 화산 버튼 */
+.volcano-btn{
+  margin-top:20px;
+  padding:15px 25px;
+  font-size:20px;
+  border:none;
+  border-radius:50px;
+  background:linear-gradient(45deg,#ff5e00,#ff2e2e);
+  color:white;
+  cursor:pointer;
+  box-shadow:0 10px 20px rgba(0,0,0,0.2);
+  transition:0.3s;
+}
+
+.volcano-btn:hover{
+  transform:scale(1.1);
+}
+
+/* 🔥 뽑기 카드 애니메이션 */
+@keyframes popUp {
+  0% { transform: scale(0.3); opacity: 0; }
+  70% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.random-card{
+  animation: popUp 0.6s ease;
+}
+/* 🌋 화산 버튼 */
+.volcano-btn{
+  margin-top:20px;
+  padding:15px 25px;
+  font-size:20px;
+  border:none;
+  border-radius:50px;
+  background:linear-gradient(45deg,#ff5e00,#ff2e2e);
+  color:white;
+  cursor:pointer;
+  box-shadow:0 10px 20px rgba(0,0,0,0.2);
+  transition:0.3s;
+}
+
+.volcano-btn:hover{
+  transform:scale(1.1);
+}
+
+/* 🔥 뽑기 카드 애니메이션 */
+@keyframes popUp {
+  0% { transform: scale(0.3); opacity: 0; }
+  70% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.random-card{
+  animation: popUp 0.6s ease;
+}
+#random-result{
+  position: relative;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin-top:60px;
+  min-height:250px;
+}
+
+/* 뽑힌 카드 중앙 고정 */
+.random-card{
+  position: relative;
+  z-index: 999;
+  transform: scale(1);
+  animation: popUp 0.6s ease;
+}
+@keyframes shake {
+  0% { transform: translate(0,0); }
+  25% { transform: translate(5px,-5px); }
+  50% { transform: translate(-5px,5px); }
+  75% { transform: translate(5px,5px); }
+  100% { transform: translate(0,0); }
+}
+
+.shake {
+  animation: shake 0.4s;
+}
+
+#flash{
+  position: fixed;
+  top:0; left:0;
+  width:100%;
+  height:100%;
+  background: radial-gradient(circle,
+    rgba(255,80,0,0.8),
+    rgba(255,0,0,0.5),
+    rgba(255,200,0,0.3),
+    transparent);
+  opacity:0;
+  pointer-events:none;
+  z-index:9999;
+  transition: opacity 0.6s ease;
+}
+
+.smoke {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(circle,
+    rgba(120,120,120,0.6),
+    rgba(80,80,80,0.3),
+    transparent);
+  border-radius: 50%;
+  transform: translateX(-50%);
+  filter: blur(30px);
+  animation: riseSmooth 2.2s ease-out forwards;
+  z-index: 9998;
+}
+
+@keyframes riseSmooth {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.5);
+  }
+  20% { opacity: 0.8; }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -450px) scale(2);
+  }
+}
+
+.random-card {
+  animation: popUp 0.6s ease;
+}
+#extinction-section{
+  padding:0;
+}
+
+.extinction-slider{
+  position:relative;
+  width:100%;
+  height:100vh;
+  overflow:hidden;
+}
+
+.extinction-slide{
+  position:absolute;
+  width:100%;
+  height:100%;
+  top:0;
+  left:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  opacity:0;
+  transition:1s;
+}
+
+.extinction-slide.active{
+  opacity:1;
+  z-index:2;
+}
+
+.extinction-content{
+  text-align:center;
+  max-width:900px;
+  width:100%;
+  margin:0 auto;
+  padding:0 30px;
+  color:white;
+  transform:translateY(-40px);
+
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+}
+
+.small-title{
+  font-size:22px;
+  margin-bottom:20px;
+}
+
+.extinction-content h2{
+  font-size:70px;
+  margin:0 0 30px;
+}
+
+.extinction-content p{
+  font-size:22px;
+  line-height:1.8;
+}
+
+.volcano{
+  background:linear-gradient(180deg,#4a1200,#8b1e00,#ff5e00);
+}
+
+.ice{
+  background:linear-gradient(180deg,#dff6ff,#9ad0ec,#5da9e9);
+  animation:iceFlow 8s infinite alternate;
+}
+
+@keyframes iceFlow{
+  from{filter:brightness(1);}
+  to{filter:brightness(1.15);}
+}
+
+.meteor{
+  background:linear-gradient(180deg,#1a1a1a,#402218,#8b4513);
+}
+.section-divider{
+  width:80%;
+  margin:60px auto;
+  border-top:1px dashed rgba(27,48,34,0.3);
+}
+</style>
+</head>
+<body>
+<header id="main-header">
+    
+    <!-- 🔥 첫 화면 인트로 (네비는 유지, 아래만 덮기) -->
+<div id="intro-overlay" onclick="hideIntro()">
+  <div class="intro-main">공   룡</div>
+</div>
+
+<style>
+#intro-overlay{
+  position:absolute;
+  top:80px; /* ✅ 네비 높이만큼 내려줌 */
+  left:0;
+  width:100%;
+  height:calc(100% - 80px); /* ✅ 네비 제외 */
+  background:linear-gradient(135deg,#1B3022,#2c3e2f);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  z-index:9999;
+  cursor:pointer;
+  transition:0.8s;
+}
+
+.intro-main{
+  font-size:90px;
+  color:#fff;
+  font-weight:bold;
+  text-align:center;
+}
+</style>
+
+<script>
+function hideIntro(){
+  const overlay = document.getElementById("intro-overlay");
+  overlay.style.opacity = "0";
+
+  setTimeout(()=>{
+    overlay.style.display = "none";
+  }, 800);
+}
+</script>
+<div class="topbar"><div>DINO</div><div class="nav">
+<div onclick="scrollToSection('era-section')">시대</div>
+<div onclick="scrollToSection('encyclopedia')">도감</div>
+<div onclick="scrollToSection('fossil-section')">화석</div>
+<div onclick="scrollToSection('compare-section')">비교</div>
+<div onclick="scrollToSection('extinction-section')">멸종</div>
+</div></div>
+<div class="hero">
+  <h1>공 룡</h1>
+
+  <div class="hero-desc">
+    수억 년 전 지구를 누비던 경이로운 생명체, 공룡을 담은 공룡 사전입니다<br>
+    공룡에 대해 탐구해봅시다
+  </div>
+
+  <div class="scroll-down" onclick="scrollToNext()">▽</div>
+</div>
+
+<style>
+.hero{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  padding:0 20px;
+}
+
+.hero h1{
+  font-size:90px;
+  margin:0;
+}
+
+.hero-desc{
+  margin-top:20px;
+  font-size:18px;
+  line-height:1.6;
+  max-width:800px;
+  color:#fff;
+  opacity:0.9;
+}
+
+.scroll-down{
+  margin-top:120px;
+  font-size:40px;
+  color:#fff;
+  cursor:pointer;
+  animation:bounce 1.5s infinite;
+  opacity:0.8;
+}
+
+@keyframes bounce{
+  0%,100%{transform:translateY(0); opacity:0.5;}
+  50%{transform:translateY(10px); opacity:1;}
+}
+</style>
+
+<script>
+function scrollToNext(){
+  window.scrollTo({
+    top: window.innerHeight,
+    behavior: "smooth"
+  });
+}
+</script>
+
+<style>
+.hero{
+  height: calc(100vh - 80px); /* 네비 있으면 유지용 */
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  color:white;
+}
+
+.hero h1{
+  font-size:90px;
+  margin:0;
+}
+
+.hero-desc{
+  margin-top:20px;
+  font-size:18px;
+  line-height:1.6;
+  max-width:800px;
+  padding:0 20px;
+  opacity:0.9;
+}
+</style>
+</header>
+<section class="section fade-up" id="era-section">
+    <h2 style="text-align:center;font-size:3rem;">중생대 연대기</h2>
+    <div class="timeline-bar" style="display:flex;height:100px;border-radius:12px;overflow:hidden;margin:40px auto 0 auto;width:85%;font-size:1.1rem">
+        <div style="flex:1;background:#9cc26b;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:bold;">
+            <span>트라이아스기</span>
+            <span style="font-size:0.85rem; font-weight:normal; margin-top:5px;">2.52억~2.01억 년 전</span>
+        </div>
+        <div style="flex:1;background:#6f9155;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:bold;">
+            <span>쥐라기</span>
+            <span style="font-size:0.85rem; font-weight:normal; margin-top:5px;">2.01억~1.45억 년 전</span>
+        </div>
+        <div style="flex:1;background:#a74a4a;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:bold;">
+            <span>백악기</span>
+            <span style="font-size:0.85rem; font-weight:normal; margin-top:5px;">1.45억~6,600만 년 전</span>
+        </div>
+    </div>
+    <p style="text-align:center; font-size:1.4rem; margin-top:30px; font-weight:bold;">공룡은 총 약 1억 6천만 년 동안 생존하였습니다</p>
+</section>
+<div class="section-divider"></div>
+<section class="carousel-section fade-up" id="encyclopedia">
+<h2 style="text-align:center;margin-bottom:50px;font-size:3rem;">공룡 도감</h2>
+<button class="nav-btn prev" onclick="moveSlide(-1)">◀</button>
+<button class="nav-btn next" onclick="moveSlide(1)">▶</button>
+<div class="carousel-container"><div class="slider-wrapper" id="slider">
+<div class="category-page" id="herb-list"></div>
+<div class="category-page" id="carn-list"></div>
+<div class="category-page" id="omni-list"></div>
+</div></div></section>
+<section class="section fade-up" id="random-section" style="text-align:center; margin-top:80px;">
+
+  <h2 style="font-size:3rem;">폭 🌋 발</h2>
+
+  <button onclick="getRandomDinoCard()" class="volcano-btn">
+   ! 공룡뽑기 !
+  </button>
+
+  <div id="random-result" style="margin-top:40px;"></div>
+
+</section>
+
+<section class="map-section fade-up" id="fossil-section">
+    <h2 style="text-align:center;font-size:3rem; color: #1B3022;">한반도 화석 지도</h2>
+    <div class="map-outer-box">
+        <img src="img/map.png" class="korea-map-img">
+        <div class="korea-shape"></div>
+        <div class="map-box" id="map-box"></div>
+    </div>
+</section>
+
+<section class="section fade-up" id="compare-section">
+    <h2 style="text-align:center;font-size:3rem;">공룡 크기 비교</h2>
+    <div class="compare-container" id="compare-chart"></div>
+</section>
+
+<section class="section fade-up" id="extinction-section">
+
+  <div class="extinction-slider">
+
+    <div class="extinction-slide volcano active">
+      <div class="extinction-content">
+        <div class="small-title">공룡의 멸종 가설</div>
+        <h2>화산 폭발</h2>
+        <p>
+          약 6,600만 년 전, 대규모 화산 분출이 지속적으로 발생하면서 막대한 양의 화산재와 이산화탄소가 대기 중에 퍼짐
+          이로 인해 태양빛 차단과 기옥 변화가 일어났고, 산성비와 환경 파괴가 발생하여
+          공룡의 생존이 어려워져 멸종했다는 주장
+        </p>
+      </div>
+    </div>
+
+    <div class="extinction-slide ice">
+      <div class="extinction-content">
+        <div class="small-title">공룡의 멸종 가설</div>
+        <h2>빙하기</h2>
+        <p>
+          지구의 기온이 급격히 낮아지며 긴 추위가 이어지고, 식물이 줄어들어 초식 공룡의 먹이가 부족해짐
+          이후 육식 공룡까지 먹이사슬이 무너지면서 결국 공룡이 멸종에 이르렸다는 주장
+        </p>
+      </div>
+    </div>
+
+    <div class="extinction-slide meteor">
+      <div class="extinction-content">
+        <div class="small-title">공룡의 멸종 가설</div>
+        <h2>운석 충돌</h2>
+        <p>
+          약 6,600만 년 전, 멕시코 유카탄 반도에 지름 약 10km의 거대한 운석이 충돌함.
+          이 충격으로 발생한 엄청난 양의 먼지와 파편이 대기를 뒤덮어 태양빛을 차단했고,
+          광합성이 중단되면서 식물과 먹이사슬이 붕괴되어 공룡이 멸종했다는 가장 유력한 가설 
+      </div>
+    </div>
+
+  </div>
+
+</section>
+
+<script>
+const dinoData = [
+    {name:"성인", size:1.7, type:"landmark"},
+    {name:"딜로포", size:2.5, type:"dino"},
+    {name:"스티기", size:3.0, type:"dino"},
+    {name:"파키케", size:4.5, type:"dino"},
+    {name:"트리케", size:6.0, type:"dino"},
+    {name:"스피노", size:7.0, type:"dino"},
+    {name:"알로", size:9.0, type:"dino"},
+    {name:"다보탑", size:10.4, type:"landmark"},
+    {name:"스티라코", size:11.0, type:"dino"},
+    {name:"티렉스", size:13.0, type:"dino"},
+    {name:"가르골", size:15.0, type:"dino"},
+    {name:"지라파", size:18.0, type:"dino"},
+    {name:"마멘키", size:21.0, type:"dino"},
+    {name:"사우로", size:28.0, type:"dino"},
+    {name:"남산", size:262.0, type:"landmark"}
+];
+
+const container = document.getElementById('compare-chart');
+dinoData.forEach(d => {
+    const item = document.createElement('div');
+    item.className = 'compare-item';
+    const height = Math.sqrt(d.size) * 18; 
+    item.innerHTML = `<div class="bar ${d.type}" data-info="${d.name}:${d.size}m" style="height:${height}px;"></div>`;
+    container.appendChild(item);
+});
+
+const header=document.getElementById('main-header');
+header.addEventListener('mousemove',(e)=>{
+const size=Math.floor(Math.random()*20)+15;
+const f=document.createElement('div');
+f.className='footprint';
+f.style.left=(e.pageX-size/2)+'px';
+f.style.top=(e.pageY-size/2)+'px';
+f.style.width=size+'px';
+f.style.height=size+'px';
+f.style.backgroundColor='#F79834';
+document.body.appendChild(f);
+setTimeout(()=>f.remove(),1500);
+});
+const dinoList = [
+  {
+    name: "트리케라톱스",
+    img: "img/triceratops.png",
+    desc: "세 개의 뿔과 거대한 목 방패를 가진 대표적인 초식 공룡",
+    type: "herb"
+  },
+  {
+    name: "브라키오사우루스",
+    img: "img/brachiosaurus.png",
+    desc: "긴 목으로 높은 나무의 잎을 먹던 초대형 공룡",
+    type: "herb"
+  },
+  {
+    name: "스테고사우루스",
+    img: "img/stegosaurus.png",
+    desc: "등에 솟은 골판을 가진 독특한 초식 공룡",
+    type: "herb"
+  },
+  {
+    name: "안킬로사우루스",
+    img: "img/ankylosaurus.png",
+    desc: "등 전체가 갑옷처럼 단단한 방어형 공룡",
+    type: "herb"
+  },
+  {
+    name: "파라사우롤로푸스",
+    img: "img/parasaurolophus.png",
+    desc: "머리 볏으로 소리를 냈다고 추정되는 초식 공룡",
+    type: "herb"
+  },
+  {
+    name: "이구아노돈",
+    img: "img/iguanodon.png",
+    desc: "엄지손가락 가시를 가진 초기 초식 공룡",
+    type: "herb"
+  },
+
+  {
+    name: "티라노사우루스",
+    img: "img/trex.png",
+    desc: "최상위 포식자로 강력한 턱을 가진 육식 공룡",
+    type: "carn"
+  },
+  {
+    name: "벨로키랍토르",
+    img: "img/velociraptor.png",
+    desc: "빠른 속도와 날카로운 발톱을 가진 사냥꾼",
+    type: "carn"
+  },
+  {
+    name: "스피노사우루스",
+    img: "img/spinosaurus.png",
+    desc: "등에 큰 돛을 가진 반수생 육식 공룡",
+    type: "carn"
+  },
+  {
+    name: "알로사우루스",
+    img: "img/allosaurus.png",
+    desc: "쥐라기의 강력한 포식자",
+    type: "carn"
+  },
+  {
+    name: "기가노토사우루스",
+    img: "img/giganotosaurus.png",
+    desc: "티렉스보다 큰 육식 공룡 중 하나",
+    type: "carn"
+  },
+  {
+    name: "카르노타우루스",
+    img: "img/carnotaurus.png",
+    desc: "짧은 팔과 뿔을 가진 독특한 포식자",
+    type: "carn"
+  },
+
+  {
+    name: "오비랍토르",
+    img: "img/oviraptor.png",
+    desc: "알을 먹는 것으로 오해받았던 잡식 공룡",
+    type: "omni"
+  },
+  {
+    name: "갈리미무스",
+    img: "img/gallimimus.png",
+    desc: "타조처럼 빠르게 달리던 공룡",
+    type: "omni"
+  },
+  {
+    name: "오르니토미무스",
+    img: "img/ornithomimus.png",
+    desc: "새를 닮은 빠른 잡식 공룡",
+    type: "omni"
+  },
+  {
+    name: "테리지노사우루스",
+    img: "img/therizinosaurus.png",
+    desc: "거대한 갈퀴 발톱을 가진 특이한 공룡",
+    type: "omni"
+  },
+  {
+    name: "스트루티오미무스",
+    img: "img/struthiomimus.png",
+    desc: "타조를 닮은 빠른 공룡",
+    type: "omni"
+  },
+  {
+    name: "카우디프테릭스",
+    img: "img/caudipteryx.png",
+    desc: "깃털이 있는 초기 공룡",
+    type: "omni"
+  },
+
+  {
+    name: "파키케팔로사우루스",
+    img: "img/pachycephalosaurus.png",
+    desc: "두꺼운 머리뼈로 박치기를 했던 공룡",
+    type: "herb"
+  },
+  {
+    name: "딜로포사우루스",
+    img: "img/dilophosaurus.png",
+    desc: "머리 볏이 있는 초기 육식 공룡",
+    type: "carn"
+  },
+  {
+    name: "데이노니쿠스",
+    img: "img/deinonychus.png",
+    desc: "벨로키랍토르보다 더 큰 사냥 공룡",
+    type: "carn"
+  },
+  {
+    name: "코리아케라톱스",
+    img: "img/koreaceratops.png",
+    desc: "한국에서 발견된 작은 뿔 공룡",
+    type: "herb"
+  },
+  {
+  name: "마멘키사우루스",
+  img: "img/mamenchisaurus.png",
+  desc: "세상에서 가장 긴 목을 가진 공룡 중 하나",
+  type: "herb"
+},   // ← 여기 콤마 추가됨
+
+{
+  name: "기간토랍토르",
+  img: "img/gigantoraptor.png",
+  desc: "거대한 몸집을 가진 깃털 공룡으로, 빠른 이동과 강한 다리를 가진 잡식성 공룡",
+  type: "omni"
+},
+{
+  name: "데이노케이루스",
+  img: "img/Deinocheirus.png",
+  desc: "거대한 앞발과 오리 같은 부리를 가진 공, 물고기와 식물을 모두 먹던 잡식성",
+  type: "carn"
+}
+];
+const dinoNames = {
+    'herb-list': ["트리케라톱스", "브라키오사우루스", "스테고사우루스", "이구아노돈", "파키케팔로사우루스", "안킬로사우루스", "파라사우롤로푸스", "코리아케라톱스"],
+    'carn-list': ["티라노사우루스", "벨로키랍토르", "알로사우루스", "스피노사우루스", "카르노타우루스", "기가노토사우루스", "데이노니쿠스", "딜로포사우루스"],
+    'omni-list': ["갈리미무스", "오르니토미무스", "스트루티오미무스", "테리지노사우루스", "오비랍토르", "카우디프테릭스", "기간토랍토르", "데이노케이루스"]
+};
+
+const categories=[{id:'herb-list',name:'초식',color:'#DFF6DD',tColor:'#4B6E33'},{id:'carn-list',name:'육식',color:'#FFF3E0',tColor:'#8F591E'},{id:'omni-list',name:'잡식',color:'#EDE7F6',tColor:'#533C8C'}];
+categories.forEach(cat=>{
+const container=document.getElementById(cat.id);
+const grid=document.createElement('div');
+grid.className='grid';
+for(let i=1;i<=8;i++){
+const card=document.createElement('div');
+card.className='card';
+const dinoName = dinoNames[cat.id][i-1] || "공룡 이름";
+const dino = dinoList.find(d => d.name.trim() === dinoName.trim());
+card.innerHTML=`
+  <div class="card-img">
+    <img src="${dino?.img || 'img/placeholder.png'}" alt="${dinoName}">
+  </div>
+
+  <h3>${dinoName}</h3>
+
+  <div class="tags">
+    <span class="tag" style="background:${cat.color};color:${cat.tColor};">${cat.name}</span>
+  </div>
+
+  <div class="details">
+    ${dino?.desc || "설명 없음"}
+  </div>
+`;
+grid.appendChild(card);
+}
+container.appendChild(grid);
+});
+
+const fossilData=[{name:'경기도 화성시',fossil:'코리아케라톱스',top:'32%',left:'42%'},{name:'전남 해남군',fossil:'초대형 공룡 발자국',top:'72%',left:'35%'},{name:'전남 보성군',fossil:'공룡알 화석',top:'75%',left:'40%'},{name:'전남 화순군',fossil:'육식공룡 발자국',top:'70%',left:'43%'},{name:'경남 하동군',fossil:'육식공룡 골격',top:'68%',left:'52%'},{name:'경남 진주시',fossil:'익룡 발자국',top:'65%',left:'55%'},{name:'경남 사천시',fossil:'수각류/초식공룡 발자국',top:'70%',left:'54%'},{name:'경남 고성군',fossil:'육식공룡 발자국',top:'72%',left:'57%'},{name:'울산 대곡리',fossil:'공룡 발자국',top:'58%',left:'68%'}];
+const mapBox=document.getElementById('map-box');
+fossilData.forEach(d=>{
+const m=document.createElement('div');
+m.className='marker';
+m.style.top=d.top;m.style.left=d.left;
+m.innerHTML=`<div class="tooltip"><strong>${d.name}</strong><br>${d.fossil}</div>`;
+mapBox.appendChild(m);
+});
+
+let currentIndex=0;
+function moveSlide(dir){
+currentIndex=(currentIndex+dir+3)%3;
+document.getElementById('slider').style.transform=`translateX(-${currentIndex*33.3333}%)`;
+}
+function scrollToSection(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});}
+const observer=new IntersectionObserver((entries)=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')}));
+document.querySelectorAll('.fade-up').forEach(el=>observer.observe(el));
+function getRandomDinoCard() {
+ const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+fetch("https://actions.google.com/sounds/v1/alarms/volcano_eruption.ogg")
+  .then(res => res.arrayBuffer())
+  .then(arrayBuffer => audioCtx.decodeAudioData(arrayBuffer))
+  .then(audioBuffer => {
+
+      const source = audioCtx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioCtx.destination);
+      source.start(0);
+
+  });
+    const allCards = document.querySelectorAll('.card');
+
+    if (allCards.length === 0) return;
+
+    const randomIndex = Math.floor(Math.random() * allCards.length);
+    const selected = allCards[randomIndex];
+
+    const resultBox = document.getElementById("random-result");
+
+    // 기존 초기화
+    allCards.forEach(c => {
+        c.style.transform = "scale(1)";
+        c.style.zIndex = "1";
+    });
+
+    // 복제해서 보여주기 (중요)
+    const clone = selected.cloneNode(true);
+clone.classList.add("random-card");
+
+// 중앙 정렬용 스타일 강제
+clone.style.margin = "0 auto";
+clone.style.transform = "scale(0.3)";
+clone.style.opacity = "0";
+
+resultBox.innerHTML = "";
+resultBox.appendChild(clone);
+
+// 올라오는 연출
+setTimeout(() => {
+    clone.style.transform = "scale(1.1)";
+    clone.style.opacity = "1";
+}, 50);
+
+    // 애니메이션 강조
+    setTimeout(() => {
+        clone.style.transform = "scale(1.1)";
+    }, 100);
+}
+function getRandomDinoCard() {
+    // 🌋 화면 흔들림
+    document.body.classList.add("shake");
+    setTimeout(() => {
+        document.body.classList.remove("shake");
+    }, 700); // 👉 더 길게 흔들림
+
+    // 🔴🔥 붉은 + 주황 그라데이션 플래시 (더 자연스럽고 오래)
+    const flash = document.getElementById("flash");
+    flash.style.opacity = "1";
+
+    setTimeout(() => {
+        flash.style.opacity = "0";
+    }, 600); // 👉 기존 200 → 600으로 늘림
+
+    // 💨🔥 연기 (더 크게 + 여러 개 생성)
+    for (let i = 0; i < 3; i++) {
+        const smoke = document.createElement("div");
+        smoke.className = "smoke";
+
+        smoke.style.width = (160 + Math.random() * 120) + "px";
+        smoke.style.height = smoke.style.width;
+        smoke.style.left = (50 + (Math.random() * 10 - 5)) + "%";
+
+        document.body.appendChild(smoke);
+        setTimeout(() => smoke.remove(), 1800);
+    }
+
+    // 🔊 소리
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    fetch("https://actions.google.com/sounds/v1/alarms/volcano_eruption.ogg")
+    .then(res => res.arrayBuffer())
+    .then(buffer => audioCtx.decodeAudioData(buffer))
+    .then(audioBuffer => {
+        const source = audioCtx.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
+    });
+
+    // 🎴 카드 선택
+    const allCards = document.querySelectorAll('.card');
+    if (allCards.length === 0) return;
+
+    const randomIndex = Math.floor(Math.random() * allCards.length);
+    const selected = allCards[randomIndex];
+
+    const resultBox = document.getElementById("random-result");
+
+    const clone = selected.cloneNode(true);
+    clone.classList.add("random-card");
+
+    resultBox.innerHTML = "";
+    resultBox.appendChild(clone);
+
+    // 🎇 튀어나오는 연출 (부드럽게)
+    clone.style.transform = "scale(0.2)";
+    clone.style.opacity = "0";
+
+    setTimeout(() => {
+        clone.style.transition = "0.6s ease";
+        clone.style.transform = "scale(1.15)";
+        clone.style.opacity = "1";
+    }, 50);
+}
+const extinctionSlides = document.querySelectorAll(".extinction-slide");
+let extinctionIndex = 0;
+
+setInterval(() => {
+  extinctionSlides[extinctionIndex].classList.remove("active");
+
+  extinctionIndex = (extinctionIndex + 1) % extinctionSlides.length;
+
+  extinctionSlides[extinctionIndex].classList.add("active");
+}, 4000);
+</script>
+<audio id="volcano-sound" preload="auto">
+  <source src="https://youtu.be/XrkS0RjnXhc?si=ORp2mEUsojPWJamE" type="audio/ogg">
+</audio>
+<div id="flash"></div>
+</body>
+</html>
